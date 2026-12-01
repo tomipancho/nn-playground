@@ -22,10 +22,10 @@ HERE = Path(__file__).resolve().parent
 SPEC = [784, 512, 10]
 
 
+from nn_tomipancho.utils import network, ReLU, del_ReLU, MODELS_DIR
+
 def load_network(weights_path: Path):
     # Prefer the utils.py sitting next to this app. If it lives elsewhere,
-    # pass --utils-dir /path/to/project instead.
-    from utils import network, ReLU, del_ReLU
 
     model = network(
         SPEC,
@@ -116,29 +116,44 @@ def make_handler(model):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Draw MNIST digits and query your NumPy NN live")
-    parser.add_argument("--weights", default="best_mnist.npz", help="NPZ file containing W0/b0, W1/b1, W2/b2")
-    parser.add_argument("--utils-dir", type=Path, default=HERE, help="Directory containing your utils.py")
+    parser = argparse.ArgumentParser(
+        description="Draw MNIST digits and query your NumPy NN live"
+    )
+
+    parser.add_argument(
+        "--weights",
+        type=Path,
+        default=MODELS_DIR / "best_weights.npz",
+        help="NPZ file containing network weights and biases"
+    )
+
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
 
-    utils_dir = args.utils_dir.resolve()
-    sys.path.insert(0, str(utils_dir))
-    path = Path(args.weights)
-    if not path.is_absolute() and not path.exists():
-        path = HERE / path
+    # Resolve model path
+    path = args.weights.expanduser()
+
+    if not path.is_absolute() and not path.is_file():
+        path = MODELS_DIR / path
+
     path = path.resolve()
 
-    if not (utils_dir / "utils.py").exists():
-        parser.error(f"Could not find utils.py in {utils_dir} (use --utils-dir)")
     if not path.is_file():
-        parser.error(f"Could not find weights file: {path} (use --weights)")
+        parser.error(
+            f"Could not find weights file: {path} (use --weights)"
+        )
 
     model = load_network(path)
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(model))
+
+    server = ThreadingHTTPServer(
+        ("127.0.0.1", args.port),
+        make_handler(model)
+    )
+
     print(f"Loaded {path.name} — architecture: {SPEC}")
     print(f"Open http://127.0.0.1:{args.port} in your browser")
     print("Press Ctrl+C to stop.")
+
     try:
         server.serve_forever()
     except KeyboardInterrupt:

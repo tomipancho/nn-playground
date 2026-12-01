@@ -6,6 +6,15 @@ import copy
 # In this file I will include all classes and functions that I know are working correctly. 
 # Notebooks are for exploration, but to use the functions that in other files/projects this .py script is more appropriate. 
 
+# Data and saved model paths
+
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = PROJECT_ROOT / "data"
+MODELS_DIR = PROJECT_ROOT / "models"
+
+
 # One-Hot encoding minutia
 
 def labels_to_onehot(labels):
@@ -518,9 +527,9 @@ def train(NN, train_data, val_data, epochs=20, minibatch_size=50, eta=0.1, verbo
     d_train = x_train.shape[1]
     n_batches = int(d_train / minibatch_size)
     
+    np.random.seed(42)
     for e in tqdm(range(epochs)):
 
-        np.random.seed(42)
         # Shuffle training data
         idx = np.random.permutation(d_train)
 
